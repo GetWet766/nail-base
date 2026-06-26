@@ -1,0 +1,90 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - release
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Extract version from pubspec.yaml
+      - name: Extract version info
+        id: get_version
+        run: |
+          VERSION_LINE=$(grep "^version: " pubspec.yaml)
+          VERSION=$(echo $VERSION_LINE | cut -d' ' -f2)
+          # Clean version for tag (e.g. 1.1.0+2 -> v1.1.0)
+          TAG_VERSION=$(echo $VERSION | cut -d'+' -f1)
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "TAG_VERSION=v$TAG_VERSION" >> $GITHUB_ENV
+
+      # Run tests to ensure build is healthy before release
+      - name: Run unit tests
+        run: flutter test
+
+      # Build Android APK
+      - name: Build APK
+        run: flutter build apk --release
+
+      # Create Git Tag and Push
+      - name: Create Git Tag
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          
+          # Check if tag already exists in remote to avoid failures
+          git fetch --tags
+          if git rev-parse "${{ env.TAG_VERSION }}" >/dev/null 2>&1; then
+            echo "Tag ${{ env.TAG_VERSION }} already exists. Appending run number to prevent collision."
+            TAG_VERSION_NEW="${{ env.TAG_VERSION }}-${{ github.run_number }}"
+            echo "TAG_VERSION=$TAG_VERSION_NEW" >> $GITHUB_ENV
+            git tag $TAG_VERSION_NEW
+            git push origin $TAG_VERSION_NEW
+          else
+            git tag ${{ env.TAG_VERSION }}
+            git push origin ${{ env.TAG_VERSION }}
+          fi
+
+      # Publish GitHub Release and attach APK
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ env.TAG_VERSION }}
+          name: Release ${{ env.TAG_VERSION }}
+          body: |
+            ## Что нового в этой версии
+            Автоматическая сборка для версии ${{ env.VERSION }}
+            
+            ### Скачать:
+            * Используйте прикрепленный файл **app-release.apk** для установки обновления.
+          draft: false
+          prerelease: false
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
