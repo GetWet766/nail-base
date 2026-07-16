@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/helpers.dart';
+import '../../../appointments/domain/appointment_status.dart';
 import '../../../appointments/presentation/providers/appointments_provider.dart';
 import '../../../clients/presentation/providers/clients_provider.dart';
 import '../../../clients/domain/client_model.dart';
@@ -25,7 +26,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
     // Flatten appointments to photos with their details
     final List<PortfolioItem> portfolioItems = [];
     for (var app in appointments) {
-      if (app.status == 'completed' && app.photoPaths.isNotEmpty) {
+      if (app.status == AppointmentStatus.completed && app.photoPaths.isNotEmpty) {
         final client = clients.firstWhere(
           (c) => c.id == app.clientId,
           orElse: () => Client(id: '', name: 'Удаленный клиент', phone: '', notes: ''),

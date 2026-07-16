@@ -1,14 +1,19 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:nail_base/shared/widgets/glass_container.dart';
+import 'package:nail_base/shared/widgets/gradient_fader.dart';
+import 'package:nail_base/shared/widgets/step_navigation_row.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../clients/domain/client_model.dart';
 import '../../../clients/presentation/providers/clients_provider.dart';
 import '../../../services/domain/service_model.dart';
 import '../../../services/presentation/providers/services_provider.dart';
-import '../../domain/appointment_model.dart';
+import '../../domain/appointment_status.dart';
 import '../providers/appointments_provider.dart';
 import '../widgets/client_search_sheet.dart';
 import '../widgets/photo_upload_section.dart';
@@ -20,33 +25,30 @@ class AddAppointmentScreen extends ConsumerStatefulWidget {
   final Client? initialClient;
   final DateTime? initialDate;
 
-  const AddAppointmentScreen({
-    super.key,
-    this.initialClient,
-    this.initialDate,
-  });
+  const AddAppointmentScreen({super.key, this.initialClient, this.initialDate});
 
   @override
-  ConsumerState<AddAppointmentScreen> createState() => _AddAppointmentScreenState();
+  ConsumerState<AddAppointmentScreen> createState() =>
+      _AddAppointmentScreenState();
 }
 
 class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   int _currentStep = 1;
   Client? _selectedClient;
   final Set<String> _selectedServiceIds = {};
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
-  
+
   final _priceController = TextEditingController();
   final _discountValueController = TextEditingController();
   final _notesController = TextEditingController();
-  
-  String _status = 'scheduled';
+
+  AppointmentStatus _status = AppointmentStatus.scheduled;
   String _discountType = 'ruble'; // 'percent', 'ruble', 'finalPrice'
   String _serviceSearchQuery = '';
-  
+
   final List<String> _tempPhotoPaths = [];
   final List<String> _savedPhotoPaths = [];
 
@@ -59,10 +61,17 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
     }
     _priceController.text = '0';
     _discountValueController.text = '0';
-    
+
     if (widget.initialDate != null) {
-      _selectedDate = DateTime(widget.initialDate!.year, widget.initialDate!.month, widget.initialDate!.day);
-      _selectedTime = TimeOfDay(hour: widget.initialDate!.hour, minute: widget.initialDate!.minute);
+      _selectedDate = DateTime(
+        widget.initialDate!.year,
+        widget.initialDate!.month,
+        widget.initialDate!.day,
+      );
+      _selectedTime = TimeOfDay(
+        hour: widget.initialDate!.hour,
+        minute: widget.initialDate!.minute,
+      );
     } else {
       final now = DateTime.now();
       _selectedDate = DateTime(now.year, now.month, now.day);
@@ -82,7 +91,10 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
     final services = ref.read(servicesProvider);
     double sum = 0;
     for (var sId in _selectedServiceIds) {
-      final s = services.firstWhere((element) => element.id == sId, orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0));
+      final s = services.firstWhere(
+        (element) => element.id == sId,
+        orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0),
+      );
       sum += s.price;
     }
     setState(() {
@@ -99,7 +111,7 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
   double _getCalculatedDiscount() {
     final basePrice = double.tryParse(_priceController.text) ?? 0.0;
     final val = double.tryParse(_discountValueController.text) ?? 0.0;
-    
+
     if (_discountType == 'percent') {
       return basePrice * (val / 100);
     } else if (_discountType == 'ruble') {
@@ -173,15 +185,17 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
     );
 
     // Double-booking check
-    final conflictApp = ref.read(appointmentsProvider.notifier).findConflict(
-      appointmentDateTime,
-      _selectedServiceIds.toList(),
-    );
+    final conflictApp = ref
+        .read(appointmentsProvider.notifier)
+        .findConflict(appointmentDateTime, _selectedServiceIds.toList());
 
-    if (conflictApp != null && _status == 'scheduled') {
+    if (conflictApp != null && _status == AppointmentStatus.scheduled) {
       final clients = ref.read(clientsProvider);
-      final confClient = clients.firstWhere((c) => c.id == conflictApp.clientId, orElse: () => Client(id: '', name: 'Мастер', phone: '', notes: ''));
-      
+      final confClient = clients.firstWhere(
+        (c) => c.id == conflictApp.clientId,
+        orElse: () => Client(id: '', name: 'Мастер', phone: '', notes: ''),
+      );
+
       final proceed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -195,9 +209,14 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
               child: const Text('Отмена'),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+              ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Да, сохранить', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Да, сохранить',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -220,7 +239,9 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
     final price = double.parse(_priceController.text);
     final finalDiscount = _getCalculatedDiscount();
 
-    await ref.read(appointmentsProvider.notifier).addAppointment(
+    await ref
+        .read(appointmentsProvider.notifier)
+        .addAppointment(
           clientId: _selectedClient!.id,
           serviceIds: _selectedServiceIds.toList(),
           dateTime: appointmentDateTime,
@@ -249,13 +270,32 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
         });
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(_currentStep == 1
-              ? 'Новая запись: Шаг 1'
-              : _currentStep == 2
-                  ? 'Новая запись: Шаг 2'
-                  : 'Новая запись: Шаг 3'),
+        extendBodyBehindAppBar: true,
+        appBar: XrAppBar(
+          title: Text(
+            _currentStep == 1
+                ? 'Выберите клиента'
+                : _currentStep == 2
+                ? 'Выберите услуги'
+                : 'Подтвердите запись',
+          ),
           leading: const BackButton(),
+          bottom: _currentStep == 2
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(56),
+                  child: TextField(
+                    onChanged: (val) {
+                      setState(() {
+                        _serviceSearchQuery = val;
+                      });
+                    },
+                    decoration: const InputDecoration(
+                      hintText: 'Поиск по названию услуги...',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                )
+              : null,
         ),
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
@@ -287,7 +327,8 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Icon(
-              Icons.person_add_alt_1_rounded,
+              Symbols.person_add_alt_rounded,
+              // Symbols.person_add_alt_1_rounded,
               size: 80,
               color: Theme.of(context).colorScheme.primary.withOpacity(0.6),
             ),
@@ -299,7 +340,7 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Шаг 1: Выберите клиента из базы или создайте нового',
+              'Выберите клиента из базы или создайте нового',
               style: TextStyle(color: Colors.grey, fontSize: 14),
               textAlign: TextAlign.center,
             ),
@@ -310,7 +351,10 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
               child: ElevatedButton.icon(
                 onPressed: _selectClient,
                 icon: const Icon(Icons.search_rounded),
-                label: const Text('Выбрать клиента', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Выбрать клиента',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -323,332 +367,398 @@ class _AddAppointmentScreenState extends ConsumerState<AddAppointmentScreen> {
   Widget _buildStep2ServiceSelection() {
     final services = ref.watch(servicesProvider);
     final filtered = services
-        .where((s) => s.name.toLowerCase().contains(_serviceSearchQuery.toLowerCase()))
+        .where(
+          (s) =>
+              s.name.toLowerCase().contains(_serviceSearchQuery.toLowerCase()),
+        )
         .toList();
 
     // Calc duration and sum of selected
     int selectedDuration = 0;
     double selectedSum = 0;
     for (var sId in _selectedServiceIds) {
-      final s = services.firstWhere((element) => element.id == sId, orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0));
+      final s = services.firstWhere(
+        (element) => element.id == sId,
+        orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0),
+      );
       selectedDuration += s.durationMinutes;
       selectedSum += s.price;
     }
 
-    return Padding(
-      key: const ValueKey('step2'),
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Шаг 2: Выберите услуги',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            onChanged: (val) {
-              setState(() {
-                _serviceSearchQuery = val;
-              });
-            },
-            decoration: const InputDecoration(
-              hintText: 'Поиск по названию услуги...',
-              prefixIcon: Icon(Icons.search),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: filtered.isEmpty
-                ? const Center(child: Text('Услуги не найдены'))
-                : ListView.builder(
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final s = filtered[index];
-                      final isSelected = _selectedServiceIds.contains(s.id);
-                      return CheckboxListTile(
-                        title: Text(s.name),
-                        subtitle: Text('${s.durationMinutes} мин. • ${AppHelpers.formatCurrency(s.price)}'),
-                        value: isSelected,
-                        activeColor: Theme.of(context).colorScheme.primary,
-                        contentPadding: EdgeInsets.zero,
-                        onChanged: (val) {
-                          setState(() {
-                            if (val == true) {
-                              _selectedServiceIds.add(s.id);
-                            } else {
-                              _selectedServiceIds.remove(s.id);
-                            }
-                            _calculatePrice();
-                          });
-                        },
-                      );
-                    },
-                  ),
-          ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Выбрано: ${_selectedServiceIds.length} услуг(и)',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  '$selectedDuration мин. • ${AppHelpers.formatCurrency(selectedSum)}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+    return Builder(
+      builder: (context) {
+        final theme = Theme.of(context);
+
+        final safePadding = MediaQuery.paddingOf(context);
+        final double totalTopPadding = safePadding.top + 16;
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0),
+          child: Column(
+            key: const ValueKey('step2'),
+            children: [
+              filtered.isEmpty
+                  ? const Center(child: Text('Услуги не найдены'))
+                  : Expanded(
+                      child: Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          M3ECardList.builder(
+                            listPadding: EdgeInsets.only(
+                              top: totalTopPadding,
+                              left: 4,
+                              right: 4,
+                              bottom:
+                                  MediaQuery.paddingOf(context).bottom +
+                                  8 +
+                                  64 +
+                                  16,
+                            ),
+                            color: theme.colorScheme.surfaceContainer,
+                            outerRadius: 16,
+                            // Большой нижний отступ, чтобы контент списка не прятался под высокой XR-панелью
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            onTap: (index) {
+                              final s = filtered[index];
+                              final isSelected = _selectedServiceIds.contains(
+                                s.id,
+                              );
+                              setState(() {
+                                if (!isSelected) {
+                                  _selectedServiceIds.add(s.id);
+                                } else {
+                                  _selectedServiceIds.remove(s.id);
+                                }
+                                _calculatePrice();
+                              });
+                            },
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final s = filtered[index];
+                              final isSelected = _selectedServiceIds.contains(
+                                s.id,
+                              );
+
+                              return Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          s.name,
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                        ),
+                                        Text(
+                                          '${s.durationMinutes} мин. • ${AppHelpers.formatCurrency(s.price)}',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Checkbox(
+                                    value: isSelected,
+                                    onChanged: (val) {
+                                      setState(() {
+                                        if (val == true) {
+                                          _selectedServiceIds.add(s.id);
+                                        } else {
+                                          _selectedServiceIds.remove(s.id);
+                                        }
+                                        _calculatePrice();
+                                      });
+                                    },
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+
+                          // --- Монолитная Парящая XR-Панель Управления ---
+                          Stack(
+                            children: [
+                              const GradientFader.bottom(),
+
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  bottom:
+                                      MediaQuery.paddingOf(context).bottom + 8,
+                                ),
+                                child: GlassContainer(
+                                  child: StepNavigationRow(
+                                    totalSteps: 3,
+                                    currentStep: _currentStep,
+                                    title: _selectedServiceIds.isNotEmpty
+                                        ? 'Выбрано: ${_selectedServiceIds.length}'
+                                        : 'Выберите услуги',
+                                    subtitle: _selectedServiceIds.isNotEmpty
+                                        ? '$selectedDuration мин. • ${AppHelpers.formatCurrency(selectedSum)}'
+                                        : 'Шаг 2 из 3',
+                                    isForwardEnabled:
+                                        _selectedServiceIds.isNotEmpty,
+                                    onBackPressed: () {
+                                      setState(() {
+                                        _selectedClient = null;
+                                        _currentStep = 1;
+                                      });
+                                    },
+                                    onForwardPressed: () {
+                                      setState(() {
+                                        _currentStep = 3;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _selectedClient = null;
-                        _currentStep = 1;
-                      });
-                    },
-                    child: const Text('Назад'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _selectedServiceIds.isEmpty
-                        ? null
-                        : () {
-                            setState(() {
-                              _currentStep = 3;
-                            });
-                          },
-                    child: const Text('Далее'),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(height: 20),
-        ],
-      ),
+        );
+      },
     );
   }
 
   // --- STEP 3: DETAILS AND SAVE ---
   Widget _buildStep3AppointmentDetails() {
     final services = ref.watch(servicesProvider);
-    final selectedServicesNames = _selectedServiceIds.map((sid) {
-      return services.firstWhere((s) => s.id == sid, orElse: () => Service(id: '', name: 'Услуга', durationMinutes: 0, price: 0)).name;
-    }).join(', ');
 
-    return Form(
-      key: _formKey,
-      child: ListView(
-        key: const ValueKey('step3'),
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          const Text(
-            'Шаг 3: Детали записи',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          const SizedBox(height: 16),
-          
-          // Step 1 summary card
-          Card(
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.04),
-            child: ListTile(
-              leading: const Icon(Icons.person, color: Colors.grey),
-              title: Text(_selectedClient?.name ?? ''),
-              subtitle: Text(_selectedClient?.phone ?? ''),
-              trailing: const Icon(Icons.edit_outlined, size: 18),
-              onTap: _selectClient,
-            ),
-          ),
-          const SizedBox(height: 8),
+    return Builder(
+      builder: (context) {
+        final safePadding = MediaQuery.paddingOf(context);
+        final double totalTopPadding = safePadding.top + 16;
 
-          // Step 2 summary card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        return Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            Form(
+              key: _formKey,
+              child: ListView(
+                key: const ValueKey('step3'),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  totalTopPadding,
+                  16,
+                  MediaQuery.paddingOf(context).bottom + 8 + 64 + 16,
+                ),
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.spa_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Выбранные услуги',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: () {
-                          setState(() {
-                            _currentStep = 2;
-                          });
-                        },
-                      ),
-                    ],
+                  // Step 1 summary card
+                  Card(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.04),
+                    child: ListTile(
+                      leading: const Icon(Icons.person, color: Colors.grey),
+                      title: Text(_selectedClient?.name ?? ''),
+                      subtitle: Text(_selectedClient?.phone ?? ''),
+                      trailing: const Icon(Icons.edit_outlined, size: 18),
+                      onTap: _selectClient,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  const Divider(height: 1),
-                  const SizedBox(height: 8),
-                  ..._selectedServiceIds.map((sId) {
-                    final s = services.firstWhere(
-                      (element) => element.id == sId,
-                      orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0),
-                    );
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6.0),
-                      child: Row(
+
+                  // Step 2 summary card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.check_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              s.name,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.spa_outlined,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'Выбранные услуги',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 20),
+                                onPressed: () {
+                                  setState(() {
+                                    _currentStep = 2;
+                                  });
+                                },
+                              ),
+                            ],
                           ),
-                          Text(
-                            '${s.durationMinutes} мин • ${AppHelpers.formatCurrency(s.price)}',
-                            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                          ),
+                          const SizedBox(height: 8),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
+                          ..._selectedServiceIds.map((sId) {
+                            final s = services.firstWhere(
+                              (element) => element.id == sId,
+                              orElse: () => Service(
+                                id: '',
+                                name: '',
+                                durationMinutes: 0,
+                                price: 0,
+                              ),
+                            );
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6.0,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      s.name,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${s.durationMinutes} мин • ${AppHelpers.formatCurrency(s.price)}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                         ],
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  AppointmentDateTimeSelector(
+                    selectedDate: _selectedDate,
+                    selectedTime: _selectedTime,
+                    onSelectDate: _selectDate,
+                    onSelectTime: _selectTime,
+                  ),
+                  const SizedBox(height: 16),
+                  AppointmentPricingSection(
+                    priceController: _priceController,
+                    discountValueController: _discountValueController,
+                    discountType: _discountType,
+                    finalPrice: _getFinalPayablePrice(),
+                    onDiscountTypeChanged: (type) {
+                      setState(() {
+                        _discountType = type;
+                        if (type == 'percent') {
+                          _discountValueController.text = '0';
+                        } else if (type == 'ruble') {
+                          _discountValueController.text = '0';
+                        } else if (type == 'finalPrice') {
+                          _discountValueController.text = _priceController.text;
+                        }
+                      });
+                    },
+                    onChanged: () => setState(() {}),
+                  ),
+                  const SizedBox(height: 16),
+                  AppointmentStatusSelector(
+                    status: _status,
+                    onStatusChanged: (newStatus) {
+                      setState(() {
+                        _status = newStatus;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildNotesField(),
+                  const SizedBox(height: 16),
+                  PhotoUploadSection(
+                    savedPhotoPaths: _savedPhotoPaths,
+                    tempPhotoPaths: _tempPhotoPaths,
+                    onPhotoPicked: (path) {
+                      setState(() {
+                        _tempPhotoPaths.add(path);
+                      });
+                    },
+                    onPhotoRemoved: (path, isTemp) {
+                      setState(() {
+                        if (isTemp) {
+                          _tempPhotoPaths.remove(path);
+                        } else {
+                          _savedPhotoPaths.remove(path);
+                        }
+                      });
+                    },
+                  ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-
-          AppointmentDateTimeSelector(
-            selectedDate: _selectedDate,
-            selectedTime: _selectedTime,
-            onSelectDate: _selectDate,
-            onSelectTime: _selectTime,
-          ),
-          const SizedBox(height: 16),
-          AppointmentPricingSection(
-            priceController: _priceController,
-            discountValueController: _discountValueController,
-            discountType: _discountType,
-            finalPrice: _getFinalPayablePrice(),
-            onDiscountTypeChanged: (type) {
-              setState(() {
-                _discountType = type;
-                if (type == 'percent') {
-                  _discountValueController.text = '0';
-                } else if (type == 'ruble') {
-                  _discountValueController.text = '0';
-                } else if (type == 'finalPrice') {
-                  _discountValueController.text = _priceController.text;
-                }
-              });
-            },
-            onChanged: () => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          AppointmentStatusSelector(
-            status: _status,
-            onStatusChanged: (newStatus) {
-              setState(() {
-                _status = newStatus;
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          _buildNotesField(),
-          const SizedBox(height: 16),
-          PhotoUploadSection(
-            savedPhotoPaths: _savedPhotoPaths,
-            tempPhotoPaths: _tempPhotoPaths,
-            onPhotoPicked: (path) {
-              setState(() {
-                _tempPhotoPaths.add(path);
-              });
-            },
-            onPhotoRemoved: (path, isTemp) {
-              setState(() {
-                if (isTemp) {
-                  _tempPhotoPaths.remove(path);
-                } else {
-                  _savedPhotoPaths.remove(path);
-                }
-              });
-            },
-          ),
-          const SizedBox(height: 32),
-          SizedBox(
-            height: 48,
-            child: Row(
+            Stack(
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _currentStep = 2;
-                      });
-                    },
-                    child: const Text('Назад'),
+                const GradientFader.bottom(),
+
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 12,
+                    right: 12,
+                    bottom: MediaQuery.paddingOf(context).bottom + 8,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  child: GlassContainer(
+                    child: StepNavigationRow(
+                      totalSteps: 3,
+                      currentStep: _currentStep,
+                      title: 'Проверьте данные',
+                      subtitle: 'Шаг 3 из 3',
+                      isForwardEnabled: true,
+                      onBackPressed: () {
+                        setState(() {
+                          _currentStep = 2;
+                        });
+                      },
+                      onForwardPressed: _save,
                     ),
-                    onPressed: _save,
-                    child: const Text('Сохранить запись'),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 60),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
-
-
 
   Widget _buildNotesField() {
     return TextFormField(

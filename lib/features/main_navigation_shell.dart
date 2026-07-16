@@ -1,85 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:nail_base/shared/widgets/gradient_fader.dart';
+import 'package:nail_base/shared/widgets/xr_navigation_bar.dart';
 
 class MainNavigationShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
+  // Добавляем возможность кастомной настройки цвета подложки, если фон экрана изменится
+  final Color? underGradientColor;
+
   const MainNavigationShell({
     super.key,
     required this.navigationShell,
+    this.underGradientColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final currentIndex = navigationShell.currentIndex;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = Theme.of(context).colorScheme.primary;
+    final isDark = theme.brightness == Brightness.dark;
+    final activeColor = theme.colorScheme.primary;
     final inactiveColor = isDark ? Colors.white54 : Colors.black45;
+    final realIndicatorPadding = MediaQuery.viewPaddingOf(context);
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1A24).withOpacity(0.9) : Colors.white.withOpacity(0.9),
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: activeColor.withOpacity(0.12),
-            width: 1,
+      extendBody: true, // Позволяет контенту заезжать под XrNavigationBar
+      body: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          padding: realIndicatorPadding,
+          viewPadding: realIndicatorPadding,
+        ),
+        child: navigationShell,
+      ),
+      bottomNavigationBar: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          // 1. Слой градиента-подложки под NavigationBar
+          const GradientFader.bottom(),
+          // 2. Оригинальный пространственный (XR) навигейшн бар
+          XrNavigationBar(
+            selectedIndex: currentIndex,
+            onDestinationSelected: (index) {
+              navigationShell.goBranch(
+                index,
+                initialLocation: index == currentIndex,
+              );
+            },
+            destinations: MainTapHeader.values.map((tab) {
+              return XrNavigationDestination(
+                icon: Icon(tab.icon, fill: 0, color: inactiveColor),
+                selectedIcon: Icon(tab.icon, fill: 1, color: activeColor),
+                label: tab.label,
+              );
+            }).toList(),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark ? Colors.black.withOpacity(0.4) : Colors.grey.withOpacity(0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: MainTapHeader.values.map((tab) {
-            final isSelected = currentIndex == tab.index;
-            return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  navigationShell.goBranch(
-                    tab.index,
-                    initialLocation: tab.index == currentIndex,
-                  );
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isSelected ? activeColor.withOpacity(0.15) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        tab.getIcon(isSelected),
-                        color: isSelected ? activeColor : inactiveColor,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      tab.label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? activeColor : inactiveColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+        ],
       ),
     );
   }
@@ -89,24 +66,21 @@ enum MainTapHeader {
   dashboard('Аналитика'),
   calendar('Календарь'),
   clients('Клиенты'),
-  catalog('Каталог'),
-  settings('Настройки');
+  catalog('Услуги');
 
   final String label;
   const MainTapHeader(this.label);
 
-  IconData getIcon(bool isSelected) {
+  IconData get icon {
     switch (this) {
       case MainTapHeader.dashboard:
-        return isSelected ? Icons.analytics : Icons.analytics_outlined;
+        return Symbols.analytics_rounded;
       case MainTapHeader.calendar:
-        return isSelected ? Icons.calendar_month : Icons.calendar_month_outlined;
+        return Symbols.calendar_month_rounded;
       case MainTapHeader.clients:
-        return isSelected ? Icons.people : Icons.people_outline;
+        return Symbols.person_raised_hand_rounded;
       case MainTapHeader.catalog:
-        return isSelected ? Icons.spa : Icons.spa_outlined;
-      case MainTapHeader.settings:
-        return isSelected ? Icons.settings : Icons.settings_outlined;
+        return Symbols.attach_money_rounded;
     }
   }
 }

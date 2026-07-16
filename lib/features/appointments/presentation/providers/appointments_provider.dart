@@ -6,6 +6,7 @@ import '../../../clients/domain/client_model.dart';
 import '../../../services/presentation/providers/services_provider.dart';
 import '../../../services/domain/service_model.dart';
 import '../../domain/appointment_model.dart';
+import '../../domain/appointment_status.dart';
 
 final appointmentsProvider = StateNotifierProvider<AppointmentsNotifier, List<Appointment>>((ref) {
   return AppointmentsNotifier(ref);
@@ -43,7 +44,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     final end = dateTime.add(Duration(minutes: duration));
 
     for (final app in state) {
-      if (app.id == excludeId || app.status == 'cancelled') continue;
+      if (app.id == excludeId || app.status == AppointmentStatus.cancelled) continue;
       
       final appDuration = calculateAppointmentDuration(app.serviceIds);
       final appStart = app.dateTime;
@@ -63,7 +64,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     required DateTime dateTime,
     required double totalPrice,
     required double discount,
-    required String status,
+    required AppointmentStatus status,
     required String notes,
     required List<String> photoPaths,
   }) async {
@@ -87,7 +88,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     state = [...state, appointment];
 
     // Schedule local push notification
-    if (status == 'scheduled') {
+    if (status == AppointmentStatus.scheduled) {
       final clients = _ref.read(clientsProvider);
       final client = clients.firstWhere((c) => c.id == clientId, orElse: () => Client(id: '', name: 'Клиент', phone: '', notes: ''));
       await notificationService.scheduleAppointmentNotification(
@@ -98,7 +99,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     }
 
     // Update client stats if complete
-    if (status == 'completed') {
+    if (status == AppointmentStatus.completed) {
       final netPrice = totalPrice - discount;
       await _ref.read(clientsProvider.notifier).updateClientStats(clientId, netPrice, 1);
     }
@@ -120,7 +121,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     ];
 
     // Manage Push Notification
-    if (updated.status == 'scheduled') {
+    if (updated.status == AppointmentStatus.scheduled) {
       final clients = _ref.read(clientsProvider);
       final client = clients.firstWhere((c) => c.id == updated.clientId, orElse: () => Client(id: '', name: 'Клиент', phone: '', notes: ''));
       
@@ -140,13 +141,13 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     final clientNotifier = _ref.read(clientsProvider.notifier);
     
     // Reverse old values if previously completed
-    if (old.status == 'completed') {
+    if (old.status == AppointmentStatus.completed) {
       final oldNetPrice = old.totalPrice - old.discount;
       await clientNotifier.updateClientStats(old.clientId, -oldNetPrice, -1);
     }
 
     // Apply new values if newly completed
-    if (updated.status == 'completed') {
+    if (updated.status == AppointmentStatus.completed) {
       final newNetPrice = updated.totalPrice - updated.discount;
       await clientNotifier.updateClientStats(updated.clientId, newNetPrice, 1);
     }
@@ -165,7 +166,7 @@ class AppointmentsNotifier extends StateNotifier<List<Appointment>> {
     state = state.where((element) => element.id != id).toList();
 
     // Reverse stats if completed
-    if (app.status == 'completed') {
+    if (app.status == AppointmentStatus.completed) {
       final netPrice = app.totalPrice - app.discount;
       await _ref.read(clientsProvider.notifier).updateClientStats(app.clientId, -netPrice, -1);
     }

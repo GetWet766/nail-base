@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:nail_base/shared/widgets/xr_navigation_bar.dart';
 
 class ClientPhotosTab extends StatelessWidget {
   final List<String> photos;
@@ -17,8 +18,13 @@ class ClientPhotosTab extends StatelessWidget {
       return const Center(child: Text('Фотографии работ отсутствуют.'));
     }
 
+    final safePadding = MediaQuery.paddingOf(context);
+    final double totalTopPadding = safePadding.top + 16;
+    final double totalBottomPadding =
+        safePadding.bottom + kFloatingActionButtonSize + 12 + 16;
+
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: EdgeInsets.fromLTRB(16, totalTopPadding, 16, totalBottomPadding),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 8,

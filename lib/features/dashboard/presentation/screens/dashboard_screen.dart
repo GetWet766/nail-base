@@ -2,7 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/theme_provider.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
+import 'package:nail_base/shared/widgets/xr_navigation_bar.dart';
+import '../../../appointments/domain/appointment_status.dart';
 import '../../../appointments/presentation/providers/appointments_provider.dart';
 import '../../../clients/presentation/providers/clients_provider.dart';
 import '../../../services/presentation/providers/services_provider.dart';
@@ -10,8 +13,6 @@ import '../../presentation/providers/dashboard_provider.dart';
 import '../widgets/dashboard_quick_actions.dart';
 import '../widgets/dashboard_stats_board.dart';
 import '../widgets/dashboard_today_schedule.dart';
-import '../../../updates/presentation/providers/update_provider.dart';
-import '../../../updates/presentation/widgets/update_dialog.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -24,26 +25,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String _statsPeriod = 'month'; // 'today', 'week', 'month'
 
   @override
-  void initState() {
-    super.initState();
-    // Silent check on app start
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(updateProvider.notifier).checkForUpdates(silent: true).then((_) {
-        if (!mounted) return;
-        final updateState = ref.read(updateProvider);
-        updateState.whenData((updateInfo) {
-          if (updateInfo != null && updateInfo.hasUpdate && mounted) {
-            showDialog(
-              context: context,
-              builder: (context) => UpdateDialog(updateInfo: updateInfo),
-            );
-          }
-        });
-      });
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final stats = ref.watch(dashboardStatsProvider);
     final appointments = ref.watch(appointmentsProvider);
@@ -54,45 +35,80 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final now = DateTime.now();
     final todayApps = appointments.where((a) {
       return a.dateTime.year == now.year &&
-             a.dateTime.month == now.month &&
-             a.dateTime.day == now.day;
-    }).toList()
-      ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+          a.dateTime.month == now.month &&
+          a.dateTime.day == now.day;
+    }).toList()..sort((a, b) => a.dateTime.compareTo(b.dateTime));
 
     // Get latest portfolio images (completed with photos)
     final latestPhotos = appointments
-        .where((a) => a.status == 'completed' && a.photoPaths.isNotEmpty)
+        .where(
+          (a) =>
+              a.status == AppointmentStatus.completed &&
+              a.photoPaths.isNotEmpty,
+        )
         .expand((a) => a.photoPaths)
         .take(6)
         .toList();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final safePadding = MediaQuery.paddingOf(context);
+    const appBarHeight = kAppBarHeight + 8;
+    final double totalTopPadding = safePadding.top + appBarHeight + 16;
+    const double navigationBarHeight = kNavigationBarHeight + 8;
+    final double totalBottomPadding =
+        safePadding.bottom + navigationBarHeight + 16;
+
+    const periods = ['today', 'week', 'month'];
+    const periodLabels = ['Сегодня', 'Неделя', 'Месяц'];
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: XrAppBar(
         title: const Text('NailBase • Аналитика'),
         actions: [
           IconButton(
-            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-            onPressed: () {
-              ref.read(themeModeProvider.notifier).toggleTheme();
-            },
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/settings'),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          totalTopPadding,
+          16,
+          totalBottomPadding,
+        ),
         children: [
-          // Filter Row for Stats Period
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildPeriodSegment('today', 'Сегодня'),
-              const SizedBox(width: 8),
-              _buildPeriodSegment('week', 'Неделя'),
-              const SizedBox(width: 8),
-              _buildPeriodSegment('month', 'Месяц'),
-            ],
+          Center(
+            child: M3EToggleButtonGroup(
+              selectedIndex: periods.indexOf(_statsPeriod),
+              onSelectedIndexChanged: (value) {
+                switch (value) {
+                  case 0:
+                    setState(() {
+                      _statsPeriod = 'today';
+                    });
+                    break;
+                  case 1:
+                    setState(() {
+                      _statsPeriod = 'week';
+                    });
+                    break;
+                  case 2:
+                    setState(() {
+                      _statsPeriod = 'month';
+                    });
+                    break;
+                }
+              },
+              actions: periods
+                  .map(
+                    (e) => M3EToggleButtonGroupAction(
+                      label: Text(periodLabels[periods.indexOf(e)]),
+                    ),
+                  )
+                  .toList(),
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -132,10 +148,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             clientsList: clients,
             servicesList: services,
           ),
-          const SizedBox(height: 24),
 
           // Top Services list
           if (stats.topServices.isNotEmpty) ...[
+            const SizedBox(height: 24),
             const Text(
               'Популярные услуги',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -154,7 +170,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   'Недавние работы',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
-                 TextButton(
+                TextButton(
                   onPressed: () {
                     context.push('/portfolio');
                   },
@@ -170,39 +186,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildPeriodSegment(String key, String label) {
-    final isSelected = _statsPeriod == key;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _statsPeriod = key;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.transparent : primary.withOpacity(0.3),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : primary,
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
-  }
-
-
   Widget _buildPopularServices(List<ServicePopularity> servicesList) {
     return Card(
       child: Padding(
@@ -216,12 +199,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.12),
-                    child: Text('${idx + 1}', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.12),
+                    child: Text(
+                      '${idx + 1}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(pop.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    child: Text(
+                      pop.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -281,7 +278,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             TextButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.close, color: Colors.white),
-              label: const Text('Закрыть', style: TextStyle(color: Colors.white)),
+              label: const Text(
+                'Закрыть',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),

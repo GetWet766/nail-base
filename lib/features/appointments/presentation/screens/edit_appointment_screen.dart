@@ -1,7 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:nail_base/shared/widgets/glass_container.dart';
+import 'package:nail_base/shared/widgets/gradient_fader.dart';
+import 'package:nail_base/shared/widgets/step_navigation_row.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../clients/domain/client_model.dart';
@@ -9,6 +14,7 @@ import '../../../clients/presentation/providers/clients_provider.dart';
 import '../../../services/domain/service_model.dart';
 import '../../../services/presentation/providers/services_provider.dart';
 import '../../domain/appointment_model.dart';
+import '../../domain/appointment_status.dart';
 import '../providers/appointments_provider.dart';
 import '../widgets/client_search_sheet.dart';
 import '../widgets/service_selector_card.dart';
@@ -20,28 +26,26 @@ import '../widgets/appointment_pricing_section.dart';
 class EditAppointmentScreen extends ConsumerStatefulWidget {
   final Appointment appointment;
 
-  const EditAppointmentScreen({
-    super.key,
-    required this.appointment,
-  });
+  const EditAppointmentScreen({super.key, required this.appointment});
 
   @override
-  ConsumerState<EditAppointmentScreen> createState() => _EditAppointmentScreenState();
+  ConsumerState<EditAppointmentScreen> createState() =>
+      _EditAppointmentScreenState();
 }
 
 class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   Client? _selectedClient;
   final Set<String> _selectedServiceIds = {};
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
-  
+
   final _priceController = TextEditingController();
   final _discountValueController = TextEditingController();
   final _notesController = TextEditingController();
-  
-  String _status = 'scheduled';
+
+  AppointmentStatus _status = AppointmentStatus.scheduled;
   String _discountType = 'ruble'; // 'percent', 'ruble', 'finalPrice'
   final List<String> _tempPhotoPaths = [];
   List<String> _savedPhotoPaths = [];
@@ -52,13 +56,16 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
     final app = widget.appointment;
     _status = app.status;
     _selectedDate = app.dateTime;
-    _selectedTime = TimeOfDay(hour: app.dateTime.hour, minute: app.dateTime.minute);
+    _selectedTime = TimeOfDay(
+      hour: app.dateTime.hour,
+      minute: app.dateTime.minute,
+    );
     _priceController.text = app.totalPrice.toString();
     _discountValueController.text = app.discount.toString();
     _notesController.text = app.notes;
     _savedPhotoPaths = List<String>.from(app.photoPaths);
     _selectedServiceIds.addAll(app.serviceIds);
-    
+
     // Select client after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final clients = ref.read(clientsProvider);
@@ -84,7 +91,7 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
   double _getCalculatedDiscount() {
     final basePrice = double.tryParse(_priceController.text) ?? 0.0;
     final val = double.tryParse(_discountValueController.text) ?? 0.0;
-    
+
     if (_discountType == 'percent') {
       return basePrice * (val / 100);
     } else if (_discountType == 'ruble') {
@@ -144,9 +151,9 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
 
   Future<void> _save() async {
     if (_selectedClient == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Выберите клиента')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Выберите клиента')));
       return;
     }
 
@@ -168,16 +175,21 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
     );
 
     // Double-booking check
-    final conflictApp = ref.read(appointmentsProvider.notifier).findConflict(
-      appointmentDateTime,
-      _selectedServiceIds.toList(),
-      excludeId: widget.appointment.id,
-    );
+    final conflictApp = ref
+        .read(appointmentsProvider.notifier)
+        .findConflict(
+          appointmentDateTime,
+          _selectedServiceIds.toList(),
+          excludeId: widget.appointment.id,
+        );
 
-    if (conflictApp != null && _status == 'scheduled') {
+    if (conflictApp != null && _status == AppointmentStatus.scheduled) {
       final clients = ref.read(clientsProvider);
-      final confClient = clients.firstWhere((c) => c.id == conflictApp.clientId, orElse: () => Client(id: '', name: 'Мастер', phone: '', notes: ''));
-      
+      final confClient = clients.firstWhere(
+        (c) => c.id == conflictApp.clientId,
+        orElse: () => Client(id: '', name: 'Мастер', phone: '', notes: ''),
+      );
+
       final proceed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -191,9 +203,14 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
               child: const Text('Отмена'),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+              ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Да, сохранить', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Да, сохранить',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -216,7 +233,9 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
     final price = double.parse(_priceController.text);
     final finalDiscount = _getCalculatedDiscount();
 
-    await ref.read(appointmentsProvider.notifier).updateAppointment(
+    await ref
+        .read(appointmentsProvider.notifier)
+        .updateAppointment(
           widget.appointment.copyWith(
             clientId: _selectedClient!.id,
             serviceIds: _selectedServiceIds.toList(),
@@ -241,109 +260,152 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
     // Calc duration
     int totalDuration = 0;
     for (var sid in _selectedServiceIds) {
-      final s = services.firstWhere((e) => e.id == sid, orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0));
+      final s = services.firstWhere(
+        (e) => e.id == sid,
+        orElse: () => Service(id: '', name: '', durationMinutes: 0, price: 0),
+      );
       totalDuration += s.durationMinutes;
     }
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: XrAppBar(
         title: const Text('Редактировать запись'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+            icon: const Icon(Symbols.delete_outline, color: Colors.redAccent),
             onPressed: () {
-              ref.read(appointmentsProvider.notifier).deleteAppointment(widget.appointment.id);
+              ref
+                  .read(appointmentsProvider.notifier)
+                  .deleteAppointment(widget.appointment.id);
               Navigator.of(context).pop();
             },
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            _buildClientPickerCard(),
-            const SizedBox(height: 16),
-            AppointmentDateTimeSelector(
-              selectedDate: _selectedDate,
-              selectedTime: _selectedTime,
-              onSelectDate: _selectDate,
-              onSelectTime: _selectTime,
-            ),
-            const SizedBox(height: 16),
-            ServiceSelectorCard(
-              selectedServiceIds: _selectedServiceIds,
-              totalDuration: totalDuration,
-              onServiceToggled: (serviceId, isSelected) {
-                setState(() {
-                  if (isSelected) {
-                    _selectedServiceIds.add(serviceId);
-                  } else {
-                    _selectedServiceIds.remove(serviceId);
-                  }
-                  _calculatePrice();
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            AppointmentPricingSection(
-              priceController: _priceController,
-              discountValueController: _discountValueController,
-              discountType: _discountType,
-              finalPrice: _getFinalPayablePrice(),
-              onDiscountTypeChanged: (type) {
-                setState(() {
-                  _discountType = type;
-                  if (type == 'percent') {
-                    _discountValueController.text = '0';
-                  } else if (type == 'ruble') {
-                    _discountValueController.text = '0';
-                  } else if (type == 'finalPrice') {
-                    _discountValueController.text = _priceController.text;
-                  }
-                });
-              },
-              onChanged: () => setState(() {}),
-            ),
-            const SizedBox(height: 16),
-            AppointmentStatusSelector(
-              status: _status,
-              onStatusChanged: (newStatus) {
-                setState(() {
-                  _status = newStatus;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            _buildNotesField(),
-            const SizedBox(height: 16),
-            PhotoUploadSection(
-              savedPhotoPaths: _savedPhotoPaths,
-              tempPhotoPaths: _tempPhotoPaths,
-              onPhotoPicked: (path) {
-                setState(() {
-                  _tempPhotoPaths.add(path);
-                });
-              },
-              onPhotoRemoved: (path, isTemp) {
-                setState(() {
-                  if (isTemp) {
-                    _tempPhotoPaths.remove(path);
-                  } else {
-                    _savedPhotoPaths.remove(path);
-                  }
-                });
-              },
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: _save,
-              child: const Text('Сохранить запись'),
-            ),
-            const SizedBox(height: 60),
-          ],
-        ),
+      body: Builder(
+        builder: (context) {
+          final safeArea = MediaQuery.of(context).padding;
+          final contentTopPadding = safeArea.top + 16; //AppBar height + padding
+
+          return Stack(
+            alignment: AlignmentGeometry.bottomCenter,
+            children: [
+              Form(
+                key: _formKey,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    contentTopPadding,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 8 + 64 + 16,
+                  ),
+                  children: [
+                    _buildClientPickerCard(),
+                    const SizedBox(height: 16),
+                    AppointmentDateTimeSelector(
+                      selectedDate: _selectedDate,
+                      selectedTime: _selectedTime,
+                      onSelectDate: _selectDate,
+                      onSelectTime: _selectTime,
+                    ),
+                    const SizedBox(height: 16),
+                    ServiceSelectorCard(
+                      selectedServiceIds: _selectedServiceIds,
+                      totalDuration: totalDuration,
+                      onServiceToggled: (serviceId, isSelected) {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedServiceIds.add(serviceId);
+                          } else {
+                            _selectedServiceIds.remove(serviceId);
+                          }
+                          _calculatePrice();
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    AppointmentPricingSection(
+                      priceController: _priceController,
+                      discountValueController: _discountValueController,
+                      discountType: _discountType,
+                      finalPrice: _getFinalPayablePrice(),
+                      onDiscountTypeChanged: (type) {
+                        setState(() {
+                          _discountType = type;
+                          if (type == 'percent') {
+                            _discountValueController.text = '0';
+                          } else if (type == 'ruble') {
+                            _discountValueController.text = '0';
+                          } else if (type == 'finalPrice') {
+                            _discountValueController.text =
+                                _priceController.text;
+                          }
+                        });
+                      },
+                      onChanged: () => setState(() {}),
+                    ),
+                    const SizedBox(height: 16),
+                    AppointmentStatusSelector(
+                      status: _status,
+                      onStatusChanged: (newStatus) {
+                        setState(() {
+                          _status = newStatus;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _buildNotesField(),
+                    const SizedBox(height: 16),
+                    PhotoUploadSection(
+                      savedPhotoPaths: _savedPhotoPaths,
+                      tempPhotoPaths: _tempPhotoPaths,
+                      onPhotoPicked: (path) {
+                        setState(() {
+                          _tempPhotoPaths.add(path);
+                        });
+                      },
+                      onPhotoRemoved: (path, isTemp) {
+                        setState(() {
+                          if (isTemp) {
+                            _tempPhotoPaths.remove(path);
+                          } else {
+                            _savedPhotoPaths.remove(path);
+                          }
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Stack(
+                children: [
+                  const GradientFader.bottom(),
+
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: 12,
+                      right: 12,
+                      bottom: MediaQuery.paddingOf(context).bottom + 8,
+                    ),
+                    child: GlassContainer(
+                      child: StepNavigationRow(
+                        totalSteps: 1,
+                        currentStep: 1,
+                        title: 'Проверьте данные',
+                        isForwardEnabled: true,
+                        onBackPressed: () {
+                          context.pop();
+                        },
+                        onForwardPressed: _save,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -352,7 +414,9 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.primary.withOpacity(0.1),
           foregroundColor: Theme.of(context).colorScheme.primary,
           child: const Icon(Icons.person),
         ),
@@ -360,17 +424,19 @@ class _EditAppointmentScreenState extends ConsumerState<EditAppointmentScreen> {
           _selectedClient == null ? 'Выбрать клиента *' : _selectedClient!.name,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: _selectedClient == null ? Theme.of(context).colorScheme.primary : null,
+            color: _selectedClient == null
+                ? Theme.of(context).colorScheme.primary
+                : null,
           ),
         ),
-        subtitle: Text(_selectedClient?.phone ?? 'Нажмите, чтобы открыть базу клиентов'),
+        subtitle: Text(
+          _selectedClient?.phone ?? 'Нажмите, чтобы открыть базу клиентов',
+        ),
         trailing: const Icon(Icons.arrow_drop_down),
         onTap: _selectClient,
       ),
     );
   }
-
-
 
   Widget _buildNotesField() {
     return TextFormField(

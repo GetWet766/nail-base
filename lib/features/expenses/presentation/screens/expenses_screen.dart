@@ -24,14 +24,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
     // Calculate current month's expenses
     final now = DateTime.now();
-    final currentMonthExpenses = expenses.where((e) {
-      return e.date.year == now.year && e.date.month == now.month;
-    }).fold<double>(0.0, (sum, item) => sum + item.amount);
+    final currentMonthExpenses = expenses
+        .where((e) {
+          return e.date.year == now.year && e.date.month == now.month;
+        })
+        .fold<double>(0.0, (sum, item) => sum + item.amount);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Расходы'),
-      ),
+      appBar: AppBar(title: const Text('Расходы')),
       body: Column(
         children: [
           // Month Summary Banner
@@ -41,9 +41,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: isDark 
-                  ? [Theme.of(context).colorScheme.primary.withOpacity(0.15), Theme.of(context).colorScheme.primary.withOpacity(0.05)]
-                  : [Theme.of(context).colorScheme.primary.withOpacity(0.12), Theme.of(context).colorScheme.primary.withOpacity(0.02)],
+                colors: isDark
+                    ? [
+                        Theme.of(context).colorScheme.primary.withOpacity(0.15),
+                        Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                      ]
+                    : [
+                        Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                        Theme.of(context).colorScheme.primary.withOpacity(0.02),
+                      ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -57,7 +63,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               children: [
                 Text(
                   'Расходы за ${DateFormat('MMMM yyyy', 'ru_RU').format(now)}',
-                  style: const TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -90,11 +100,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
                           child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
                             leading: _buildCategoryIcon(expense.category),
                             title: Text(
                               expense.name,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
                             ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,12 +118,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   _getCategoryLabel(expense.category),
-                                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   DateFormat('dd.MM.yyyy').format(expense.date),
-                                  style: const TextStyle(color: Colors.grey, fontSize: 11),
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 11,
+                                  ),
                                 ),
                               ],
                             ),
@@ -181,7 +203,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   void _showExpenseDialog({Expense? expense}) {
     final isEdit = expense != null;
     final nameController = TextEditingController(text: expense?.name ?? '');
-    final amountController = TextEditingController(text: expense?.amount.toString() ?? '');
+    final amountController = TextEditingController(
+      text: expense?.amount.toString() ?? '',
+    );
     DateTime selectedDate = expense?.date ?? DateTime.now();
     String category = expense?.category ?? 'materials';
     final formKey = GlobalKey<FormState>();
@@ -201,18 +225,25 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                     children: [
                       TextFormField(
                         controller: nameController,
-                        decoration: const InputDecoration(labelText: 'Что куплено / Описание *'),
-                        validator: (v) => v == null || v.trim().isEmpty ? 'Заполните описание' : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Что куплено / Описание *',
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Заполните описание'
+                            : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: amountController,
-                        decoration: const InputDecoration(labelText: 'Сумма (₽) *'),
+                        decoration: const InputDecoration(
+                          labelText: 'Сумма (₽) *',
+                        ),
                         keyboardType: TextInputType.number,
                         validator: (v) {
                           if (v == null || v.isEmpty) return 'Укажите сумму';
                           final val = double.tryParse(v);
-                          if (val == null || val <= 0) return 'Некорректная сумма';
+                          if (val == null || val <= 0)
+                            return 'Некорректная сумма';
                           return null;
                         },
                       ),
@@ -223,8 +254,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                           final picked = await showDatePicker(
                             context: dialogCtx,
                             initialDate: selectedDate,
-                            firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
+                            firstDate: DateTime.now().subtract(
+                              const Duration(days: 365),
+                            ),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
                           );
                           if (picked != null) {
                             setDialogState(() {
@@ -238,7 +273,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                             labelText: 'Дата расхода',
                             prefixIcon: Icon(Icons.calendar_today),
                           ),
-                          child: Text(DateFormat('dd.MM.yyyy').format(selectedDate)),
+                          child: Text(
+                            DateFormat('dd.MM.yyyy').format(selectedDate),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -253,13 +290,28 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                       DropdownButtonFormField<String>(
                         value: category,
                         decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'materials', child: Text('Материалы')),
-                          DropdownMenuItem(value: 'rent', child: Text('Аренда')),
-                          DropdownMenuItem(value: 'marketing', child: Text('Реклама')),
-                          DropdownMenuItem(value: 'other', child: Text('Другое')),
+                          DropdownMenuItem(
+                            value: 'materials',
+                            child: Text('Материалы'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'rent',
+                            child: Text('Аренда'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'marketing',
+                            child: Text('Реклама'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other',
+                            child: Text('Другое'),
+                          ),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -277,10 +329,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 if (isEdit)
                   TextButton(
                     onPressed: () {
-                      ref.read(expensesProvider.notifier).deleteExpense(expense.id);
+                      ref
+                          .read(expensesProvider.notifier)
+                          .deleteExpense(expense.id);
                       Navigator.of(dialogCtx).pop();
                     },
-                    child: const Text('Удалить', style: TextStyle(color: Colors.red)),
+                    child: const Text(
+                      'Удалить',
+                      style: TextStyle(color: Colors.red),
+                    ),
                   ),
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(),
@@ -293,7 +350,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                       final amount = double.parse(amountController.text);
 
                       if (isEdit) {
-                        ref.read(expensesProvider.notifier).updateExpense(
+                        ref
+                            .read(expensesProvider.notifier)
+                            .updateExpense(
                               expense.copyWith(
                                 name: name,
                                 amount: amount,
@@ -302,7 +361,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ),
                             );
                       } else {
-                        ref.read(expensesProvider.notifier).addExpense(
+                        ref
+                            .read(expensesProvider.notifier)
+                            .addExpense(
                               name: name,
                               amount: amount,
                               date: selectedDate,

@@ -2,11 +2,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../appointments/domain/appointment_model.dart';
+import '../../../appointments/domain/appointment_status.dart';
 import '../../../appointments/presentation/providers/appointments_provider.dart';
 import '../../../services/presentation/providers/services_provider.dart';
 import '../../domain/client_model.dart';
@@ -14,7 +16,6 @@ import '../providers/clients_provider.dart';
 import '../widgets/client_history_tab.dart';
 import '../widgets/client_photos_tab.dart';
 import '../widgets/client_profile_tab.dart';
-
 
 class ClientDetailScreen extends ConsumerStatefulWidget {
   final Client client;
@@ -87,7 +88,8 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen>
         clientAppointments
             .where(
               (a) =>
-                  a.status == 'scheduled' && a.dateTime.isAfter(DateTime.now()),
+                  a.status == AppointmentStatus.scheduled &&
+                  a.dateTime.isAfter(DateTime.now()),
             )
             .toList()
           ..sort((a, b) => a.dateTime.compareTo(b.dateTime)); // nearest first
@@ -103,7 +105,8 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen>
         .toList();
 
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: XrAppBar(
         title: Text(currentClient.name),
         actions: [
           IconButton(
@@ -118,12 +121,10 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen>
           ),
         ],
         bottom: TabBar(
+          splashBorderRadius: BorderRadius.circular(16),
           controller: _tabController,
           indicatorColor: Theme.of(context).colorScheme.primary,
           labelColor: Theme.of(context).colorScheme.primary,
-          unselectedLabelColor: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white54
-              : Colors.black54,
           tabs: const [
             Tab(text: 'Профиль', icon: Icon(Icons.person)),
             Tab(text: 'Визиты', icon: Icon(Icons.history)),
@@ -152,10 +153,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen>
             appointments: clientAppointments,
             services: allServices,
             onEditAppointment: (app) {
-              context.push(
-                '/appointments/edit',
-                extra: {'appointment': app},
-              );
+              context.push('/appointments/edit', extra: {'appointment': app});
             },
             onViewPhoto: (path) => _viewPhoto(context, path),
           ),

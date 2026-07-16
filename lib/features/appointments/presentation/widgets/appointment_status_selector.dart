@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../domain/appointment_status.dart';
 
 class AppointmentStatusSelector extends StatelessWidget {
-  final String status;
-  final ValueChanged<String> onStatusChanged;
+  final AppointmentStatus status;
+  final ValueChanged<AppointmentStatus> onStatusChanged;
 
   const AppointmentStatusSelector({
     super.key,
@@ -24,13 +25,18 @@ class AppointmentStatusSelector extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Row(
-              children: [
-                Expanded(child: _buildCustomStatusButton(context, 'scheduled', 'Ожидает', Icons.schedule_rounded, Colors.orange)),
-                const SizedBox(width: 8),
-                Expanded(child: _buildCustomStatusButton(context, 'completed', 'Готово', Icons.check_circle_outline_rounded, Colors.green)),
-                const SizedBox(width: 8),
-                Expanded(child: _buildCustomStatusButton(context, 'cancelled', 'Отмена', Icons.cancel_outlined, Colors.red)),
-              ],
+              children: AppointmentStatus.values.asMap().entries.map((entry) {
+                final index = entry.key;
+                final s = entry.value;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: index < AppointmentStatus.values.length - 1 ? 8.0 : 0.0,
+                    ),
+                    child: _buildCustomStatusButton(context, s),
+                  ),
+                );
+              }).toList(),
             ),
           ],
         ),
@@ -38,7 +44,7 @@ class AppointmentStatusSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildCustomStatusButton(BuildContext context, String value, String label, IconData icon, Color color) {
+  Widget _buildCustomStatusButton(BuildContext context, AppointmentStatus value) {
     final isSelected = status == value;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
@@ -50,26 +56,26 @@ class AppointmentStatusSelector extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
           color: isSelected 
-            ? color.withOpacity(0.15) 
+            ? value.color.withOpacity(0.15) 
             : (isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.02)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color : (isDark ? Colors.white10 : Colors.black12),
+            color: isSelected ? value.color : (isDark ? Colors.white10 : Colors.black12),
             width: 1.5,
           ),
         ),
         child: Column(
           children: [
             Icon(
-              icon, 
-              color: isSelected ? color : Colors.grey,
+              value.icon, 
+              color: isSelected ? value.color : Colors.grey,
               size: 24,
             ),
             const SizedBox(height: 6),
             Text(
-              label,
+              value.label,
               style: TextStyle(
-                color: isSelected ? color : Colors.grey,
+                color: isSelected ? value.color : Colors.grey,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 fontSize: 12,
               ),
@@ -80,3 +86,4 @@ class AppointmentStatusSelector extends StatelessWidget {
     );
   }
 }
+
