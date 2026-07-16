@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nail_base/shared/widgets/xr_navigation_bar.dart';
 import '../../domain/client_model.dart';
 import '../../../appointments/domain/appointment_model.dart';
 import '../../../../core/utils/helpers.dart';
@@ -23,8 +24,13 @@ class ClientProfileTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final safePadding = MediaQuery.paddingOf(context);
+    final double totalTopPadding = safePadding.top + 16;
+    final double totalBottomPadding =
+        safePadding.bottom + kFloatingActionButtonSize + 12 + 16;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: EdgeInsets.fromLTRB(16, totalTopPadding, 16, totalBottomPadding),
       children: [
         // Contact details card
         Card(
@@ -36,10 +42,14 @@ class ClientProfileTab extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     radius: 28,
-                    backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.1),
                     foregroundColor: Theme.of(context).colorScheme.primary,
                     child: Text(
-                      client.name.isNotEmpty ? client.name[0].toUpperCase() : '?',
+                      client.name.isNotEmpty
+                          ? client.name[0].toUpperCase()
+                          : '?',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 22,

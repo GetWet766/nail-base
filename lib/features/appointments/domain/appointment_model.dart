@@ -1,3 +1,5 @@
+import 'appointment_status.dart';
+
 class Appointment {
   final String id;
   final String clientId;
@@ -5,7 +7,7 @@ class Appointment {
   final DateTime dateTime;
   final double totalPrice;
   final double discount;
-  final String status; // 'scheduled', 'completed', 'cancelled'
+  final AppointmentStatus status;
   final String notes;
   final List<String> photoPaths;
 
@@ -16,7 +18,7 @@ class Appointment {
     required this.dateTime,
     required this.totalPrice,
     this.discount = 0.0,
-    this.status = 'scheduled',
+    this.status = AppointmentStatus.scheduled,
     this.notes = '',
     required this.photoPaths,
   });
@@ -28,7 +30,7 @@ class Appointment {
     DateTime? dateTime,
     double? totalPrice,
     double? discount,
-    String? status,
+    AppointmentStatus? status,
     String? notes,
     List<String>? photoPaths,
   }) {
@@ -53,7 +55,7 @@ class Appointment {
       'dateTime': dateTime.toIso8601String(),
       'totalPrice': totalPrice,
       'discount': discount,
-      'status': status,
+      'status': status.id,
       'notes': notes,
       'photoPaths': photoPaths,
     };
@@ -67,9 +69,10 @@ class Appointment {
       dateTime: DateTime.parse(map['dateTime'] as String),
       totalPrice: (map['totalPrice'] as num).toDouble(),
       discount: (map['discount'] as num?)?.toDouble() ?? 0.0,
-      status: map['status'] as String? ?? 'scheduled',
+      status: AppointmentStatus.fromId(map['status'] as String? ?? 'scheduled'),
       notes: map['notes'] as String? ?? '',
       photoPaths: List<String>.from(map['photoPaths'] as List? ?? []),
     );
   }
 }
+

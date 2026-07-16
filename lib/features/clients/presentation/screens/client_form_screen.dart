@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
 import '../../domain/client_model.dart';
 import '../providers/clients_provider.dart';
 
@@ -28,7 +29,7 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
     _nameController = TextEditingController(text: widget.client?.name ?? '');
     _phoneController = TextEditingController(text: widget.client?.phone ?? '');
     _notesController = TextEditingController(text: widget.client?.notes ?? '');
-    
+
     if (widget.client?.birthday != null) {
       _selectedBirthday = DateTime.tryParse(widget.client!.birthday!);
     }
@@ -83,7 +84,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
       final birthdayStr = _selectedBirthday?.toIso8601String();
 
       if (_isEdit) {
-        ref.read(clientsProvider.notifier).updateClient(
+        ref
+            .read(clientsProvider.notifier)
+            .updateClient(
               widget.client!.copyWith(
                 name: name,
                 phone: phone,
@@ -92,7 +95,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
               ),
             );
       } else {
-        ref.read(clientsProvider.notifier).addClient(
+        ref
+            .read(clientsProvider.notifier)
+            .addClient(
               name: name,
               phone: phone,
               birthday: birthdayStr,
@@ -106,23 +111,32 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final safePadding = MediaQuery.paddingOf(context);
+    const appBarHeight = kAppBarHeight + 8;
+    final double totalTopPadding = safePadding.top + appBarHeight + 16;
+
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: XrAppBar(
         title: Text(_isEdit ? 'Редактировать профиль' : 'Новый клиент'),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16.0),
+          padding: EdgeInsets.fromLTRB(16.0, totalTopPadding, 16.0, 16.0),
           children: [
             const SizedBox(height: 8),
             // Premium dynamic initials avatar
             Center(
               child: Hero(
-                tag: _isEdit ? 'client_avatar_${widget.client!.id}' : 'new_client_avatar',
+                tag: _isEdit
+                    ? 'client_avatar_${widget.client!.id}'
+                    : 'new_client_avatar',
                 child: CircleAvatar(
                   radius: 50,
-                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primary.withOpacity(0.1),
                   child: Text(
                     _getInitials(),
                     style: TextStyle(
@@ -135,14 +149,16 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            
+
             // Client main info card
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.4),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outlineVariant.withOpacity(0.4),
                   width: 1,
                 ),
               ),
@@ -156,7 +172,8 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         labelText: 'ФИО клиента *',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Введите имя' : null,
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? 'Введите имя' : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -167,7 +184,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         hintText: '+7 (___) ___-__-__',
                       ),
                       keyboardType: TextInputType.phone,
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Введите номер телефона' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Введите номер телефона'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     InkWell(
@@ -181,9 +200,14 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
                         child: Text(
                           _selectedBirthday == null
                               ? 'Выберите дату'
-                              : DateFormat('dd MMMM yyyy', 'ru_RU').format(_selectedBirthday!),
+                              : DateFormat(
+                                  'dd MMMM yyyy',
+                                  'ru_RU',
+                                ).format(_selectedBirthday!),
                           style: TextStyle(
-                            color: _selectedBirthday == null ? Colors.grey : null,
+                            color: _selectedBirthday == null
+                                ? Colors.grey
+                                : null,
                           ),
                         ),
                       ),
@@ -200,7 +224,9 @@ class _ClientFormScreenState extends ConsumerState<ClientFormScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.4),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outlineVariant.withOpacity(0.4),
                   width: 1,
                 ),
               ),

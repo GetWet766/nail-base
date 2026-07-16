@@ -19,7 +19,7 @@ class HiveService {
 
   Future<void> init() async {
     await Hive.initFlutter();
-    
+
     _clientsBox = await Hive.openBox(_clientsBoxName);
     _servicesBox = await Hive.openBox(_servicesBoxName);
     _appointmentsBox = await Hive.openBox(_appointmentsBoxName);
@@ -55,11 +55,31 @@ class HiveService {
     // If empty, pre-populate with common defaults
     if (_servicesBox.isEmpty) {
       final defaults = [
-        Service(id: '1', name: 'Маникюр с покрытием гель-лак', durationMinutes: 120, price: 1800.0),
-        Service(id: '2', name: 'Наращивание ногтей', durationMinutes: 180, price: 2500.0),
-        Service(id: '3', name: 'Снятие + Маникюр без покрытия', durationMinutes: 60, price: 1000.0),
+        Service(
+          id: '1',
+          name: 'Маникюр с покрытием гель-лак',
+          durationMinutes: 120,
+          price: 1800.0,
+        ),
+        Service(
+          id: '2',
+          name: 'Наращивание ногтей',
+          durationMinutes: 180,
+          price: 2500.0,
+        ),
+        Service(
+          id: '3',
+          name: 'Снятие + Маникюр без покрытия',
+          durationMinutes: 60,
+          price: 1000.0,
+        ),
         Service(id: '4', name: 'Педикюр', durationMinutes: 90, price: 2200.0),
-        Service(id: '5', name: 'Дизайн ногтей (френч/рисунки)', durationMinutes: 30, price: 500.0),
+        Service(
+          id: '5',
+          name: 'Дизайн ногтей (френч/рисунки)',
+          durationMinutes: 30,
+          price: 500.0,
+        ),
       ];
       for (var s in defaults) {
         _servicesBox.put(s.id, s.toMap());
@@ -123,13 +143,5 @@ class HiveService {
 
   Future<void> saveIsDarkTheme(bool isDark) async {
     await _settingsBox.put('dark_theme', isDark);
-  }
-
-  String getGithubRepoUrl() {
-    return _settingsBox.get('github_repo_url', defaultValue: 'GetWet766/nail-base') as String;
-  }
-
-  Future<void> saveGithubRepoUrl(String url) async {
-    await _settingsBox.put('github_repo_url', url);
   }
 }

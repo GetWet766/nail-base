@@ -42,16 +42,14 @@ class ServiceSelectorCard extends ConsumerWidget {
             const SizedBox(height: 12),
             services.isEmpty
                 ? const Center(child: Text('Услуги отсутствуют.'))
-                : ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: services.length,
-                    itemBuilder: (context, idx) {
-                      final s = services[idx];
+                : Column(
+                    children: services.map((s) {
                       final isSelected = selectedServiceIds.contains(s.id);
                       return CheckboxListTile(
                         title: Text(s.name),
-                        subtitle: Text('${s.durationMinutes} мин. • ${AppHelpers.formatCurrency(s.price)}'),
+                        subtitle: Text(
+                          '${s.durationMinutes} мин. • ${AppHelpers.formatCurrency(s.price)}',
+                        ),
                         value: isSelected,
                         activeColor: Theme.of(context).colorScheme.primary,
                         dense: true,
@@ -62,7 +60,7 @@ class ServiceSelectorCard extends ConsumerWidget {
                           }
                         },
                       );
-                    },
+                    }).toList(),
                   ),
           ],
         ),

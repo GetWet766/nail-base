@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:nail_base/shared/widgets/xr_navigation_bar.dart';
 import '../../../appointments/domain/appointment_model.dart';
 import '../../../services/domain/service_model.dart';
 import '../../../../core/utils/helpers.dart';
@@ -24,8 +25,13 @@ class ClientHistoryTab extends StatelessWidget {
       return const Center(child: Text('История визитов пуста.'));
     }
 
+    final safePadding = MediaQuery.paddingOf(context);
+    final double totalTopPadding = safePadding.top + 16;
+    final double totalBottomPadding =
+        safePadding.bottom + kFloatingActionButtonSize + 12 + 16;
+
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: EdgeInsets.fromLTRB(16, totalTopPadding, 16, totalBottomPadding),
       itemCount: appointments.length,
       itemBuilder: (context, index) {
         final app = appointments[index];
@@ -51,21 +57,8 @@ class ClientHistoryTab extends StatelessWidget {
           app.totalPrice - app.discount,
         );
 
-        Color statusColor;
-        String statusText;
-        switch (app.status) {
-          case 'completed':
-            statusColor = Colors.green;
-            statusText = 'Выполнено';
-            break;
-          case 'cancelled':
-            statusColor = Colors.red;
-            statusText = 'Отменено';
-            break;
-          default:
-            statusColor = Colors.orange;
-            statusText = 'Ожидает';
-        }
+        final statusColor = app.status.color;
+        final statusText = app.status.historyLabel;
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../appointments/domain/appointment_status.dart';
 import '../../../appointments/presentation/providers/appointments_provider.dart';
 import '../../../expenses/presentation/providers/expenses_provider.dart';
 import '../../../services/presentation/providers/services_provider.dart';
@@ -71,7 +72,7 @@ final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   final Map<String, double> serviceRevenueMap = {};
 
   for (final app in appointments) {
-    if (app.status == 'completed') {
+    if (app.status == AppointmentStatus.completed) {
       final netPrice = app.totalPrice - app.discount;
       final appDate = DateTime(app.dateTime.year, app.dateTime.month, app.dateTime.day);
 

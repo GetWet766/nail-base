@@ -26,11 +26,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            apply(from = "../keystore/keystoreConfig.gradle.kts")
+
+            val keystoreConfig = project.extra["keystoreConfig"] as? Map<String, Any?>
+
+            keyAlias = keystoreConfig?.get("keyAlias") as? String
+            keyPassword = keystoreConfig?.get("keyPassword") as? String
+            storePassword = keystoreConfig?.get("storePassword") as? String
+
+            val storeFilePath = keystoreConfig?.get("storeFile") as? String
+            if (storeFilePath != null) {
+                storeFile = file(storeFilePath)
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
       }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nail_base/shared/widgets/xr_app_bar.dart';
 import '../../domain/service_model.dart';
 import '../providers/services_provider.dart';
 
@@ -22,8 +23,12 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.service.name);
-    _durationController = TextEditingController(text: widget.service.durationMinutes.toString());
-    _priceController = TextEditingController(text: widget.service.price.toString());
+    _durationController = TextEditingController(
+      text: widget.service.durationMinutes.toString(),
+    );
+    _priceController = TextEditingController(
+      text: widget.service.price.toString(),
+    );
   }
 
   @override
@@ -41,7 +46,9 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
     final duration = int.parse(_durationController.text);
     final price = double.parse(_priceController.text);
 
-    ref.read(servicesProvider.notifier).updateService(
+    ref
+        .read(servicesProvider.notifier)
+        .updateService(
           widget.service.copyWith(
             name: name,
             durationMinutes: duration,
@@ -57,7 +64,9 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Удалить услугу?'),
-        content: Text('Вы действительно хотите удалить услугу "${widget.service.name}"?'),
+        content: Text(
+          'Вы действительно хотите удалить услугу "${widget.service.name}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -73,7 +82,9 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
     );
 
     if (proceed == true) {
-      await ref.read(servicesProvider.notifier).deleteService(widget.service.id);
+      await ref
+          .read(servicesProvider.notifier)
+          .deleteService(widget.service.id);
       if (mounted) {
         Navigator.of(context).pop();
       }
@@ -82,8 +93,13 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final safePadding = MediaQuery.paddingOf(context);
+    const appBarHeight = kAppBarHeight + 8;
+    final double totalTopPadding = safePadding.top + appBarHeight + 16;
+
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: XrAppBar(
         title: const Text('Редактировать услугу'),
         actions: [
           IconButton(
@@ -95,7 +111,7 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16.0),
+          padding: EdgeInsets.fromLTRB(16.0, totalTopPadding, 16.0, 16.0),
           children: [
             const SizedBox(height: 16),
             Card(
@@ -103,7 +119,9 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.4),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outlineVariant.withOpacity(0.4),
                   width: 1,
                 ),
               ),
@@ -117,7 +135,9 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
                         labelText: 'Название услуги *',
                         prefixIcon: Icon(Icons.spa_outlined),
                       ),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Введите название' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Введите название'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -128,9 +148,11 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
                       ),
                       keyboardType: TextInputType.number,
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Укажите длительность';
+                        if (v == null || v.trim().isEmpty)
+                          return 'Укажите длительность';
                         final val = int.tryParse(v);
-                        if (val == null || val <= 0) return 'Некорректное значение';
+                        if (val == null || val <= 0)
+                          return 'Некорректное значение';
                         return null;
                       },
                     ),
@@ -143,9 +165,11 @@ class _EditServiceScreenState extends ConsumerState<EditServiceScreen> {
                       ),
                       keyboardType: TextInputType.number,
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'Укажите стоимость';
+                        if (v == null || v.trim().isEmpty)
+                          return 'Укажите стоимость';
                         final val = double.tryParse(v);
-                        if (val == null || val < 0) return 'Некорректное значение';
+                        if (val == null || val < 0)
+                          return 'Некорректное значение';
                         return null;
                       },
                     ),

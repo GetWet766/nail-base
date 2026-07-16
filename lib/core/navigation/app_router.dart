@@ -20,11 +20,18 @@ import '../../features/services/presentation/screens/add_service_screen.dart';
 import '../../features/services/presentation/screens/edit_service_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
-final _shellNavigatorDashboardKey = GlobalKey<NavigatorState>(debugLabel: 'dashboardShell');
-final _shellNavigatorCalendarKey = GlobalKey<NavigatorState>(debugLabel: 'calendarShell');
-final _shellNavigatorClientsKey = GlobalKey<NavigatorState>(debugLabel: 'clientsShell');
-final _shellNavigatorCatalogKey = GlobalKey<NavigatorState>(debugLabel: 'catalogShell');
-final _shellNavigatorSettingsKey = GlobalKey<NavigatorState>(debugLabel: 'settingsShell');
+final _shellNavigatorDashboardKey = GlobalKey<NavigatorState>(
+  debugLabel: 'dashboardShell',
+);
+final _shellNavigatorCalendarKey = GlobalKey<NavigatorState>(
+  debugLabel: 'calendarShell',
+);
+final _shellNavigatorClientsKey = GlobalKey<NavigatorState>(
+  debugLabel: 'clientsShell',
+);
+final _shellNavigatorCatalogKey = GlobalKey<NavigatorState>(
+  debugLabel: 'catalogShell',
+);
 
 final appRouter = GoRouter(
   initialLocation: '/analytics',
@@ -71,19 +78,14 @@ final appRouter = GoRouter(
             ),
           ],
         ),
-        StatefulShellBranch(
-          navigatorKey: _shellNavigatorSettingsKey,
-          routes: [
-            GoRoute(
-              path: '/settings',
-              builder: (context, state) => const SettingsScreen(),
-            ),
-          ],
-        ),
       ],
     ),
-    
+
     // Top-level detail/form routes pushed on root navigator
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => const SettingsScreen(),
+    ),
     GoRoute(
       path: '/portfolio',
       parentNavigatorKey: rootNavigatorKey,
@@ -108,9 +110,7 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         final appointment = extra?['appointment'] as Appointment;
-        return EditAppointmentScreen(
-          appointment: appointment,
-        );
+        return EditAppointmentScreen(appointment: appointment);
       },
     ),
     GoRoute(
